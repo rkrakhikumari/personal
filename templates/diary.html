@@ -1,0 +1,511 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Dear Diary — {{ user.username }}'s Journal</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,400;0,600;1,400&family=Lato:wght@300;400;700&family=Caveat:wght@400;600&display=swap" rel="stylesheet">
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  :root {
+    --ink: #1a1208;
+    --paper: #fdf8f0;
+    --aged: #e8dfc8;
+    --sepia: #8b6914;
+    --rust: #c0392b;
+    --accent: #5c3d1e;
+    --line: rgba(139, 105, 20, 0.18);
+    --sidebar-w: 280px;
+  }
+
+  body {
+    background: var(--paper);
+    min-height: 100vh;
+    font-family: 'Lato', sans-serif;
+    font-weight: 300;
+    color: var(--ink);
+    display: flex;
+  }
+
+  /* ——— SIDEBAR ——— */
+  .sidebar {
+    width: var(--sidebar-w);
+    min-height: 100vh;
+    background: var(--accent);
+    display: flex;
+    flex-direction: column;
+    padding: 40px 28px 32px;
+    position: fixed;
+    top: 0; left: 0; bottom: 0;
+    z-index: 10;
+  }
+
+  .sidebar-logo {
+    font-family: 'Playfair Display', serif;
+    font-style: italic;
+    font-size: 32px;
+    color: var(--paper);
+    letter-spacing: -0.5px;
+    margin-bottom: 4px;
+  }
+
+  .sidebar-user {
+    font-size: 11px;
+    letter-spacing: 2px;
+    text-transform: uppercase;
+    color: rgba(253,248,240,0.55);
+    margin-bottom: 40px;
+  }
+
+  .sidebar-section {
+    font-size: 9px;
+    letter-spacing: 3px;
+    text-transform: uppercase;
+    color: rgba(253,248,240,0.4);
+    margin-bottom: 12px;
+    margin-top: 8px;
+  }
+
+  .sidebar-stat {
+    display: flex;
+    align-items: baseline;
+    gap: 8px;
+    margin-bottom: 10px;
+  }
+
+  .stat-num {
+    font-family: 'Playfair Display', serif;
+    font-size: 28px;
+    color: var(--paper);
+    line-height: 1;
+  }
+
+  .stat-label {
+    font-size: 11px;
+    color: rgba(253,248,240,0.55);
+  }
+
+  .sidebar-divider {
+    height: 1px;
+    background: rgba(253,248,240,0.15);
+    margin: 24px 0;
+  }
+
+  .mood-legend { margin-top: 4px; }
+
+  .mood-item {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin-bottom: 8px;
+    font-size: 12px;
+    color: rgba(253,248,240,0.65);
+  }
+
+  .mood-dot {
+    width: 8px; height: 8px;
+    border-radius: 50%;
+    flex-shrink: 0;
+  }
+
+  .sidebar-bottom { margin-top: auto; }
+
+  .logout-btn {
+    display: block;
+    text-align: center;
+    padding: 10px;
+    border: 1px solid rgba(253,248,240,0.2);
+    color: rgba(253,248,240,0.6);
+    text-decoration: none;
+    font-size: 11px;
+    letter-spacing: 2px;
+    text-transform: uppercase;
+    transition: all 0.2s;
+  }
+
+  .logout-btn:hover {
+    background: rgba(253,248,240,0.1);
+    color: var(--paper);
+  }
+
+  /* ——— MAIN ——— */
+  .main {
+    margin-left: var(--sidebar-w);
+    flex: 1;
+    min-height: 100vh;
+    position: relative;
+  }
+
+  .main::before {
+    content: '';
+    position: fixed;
+    left: var(--sidebar-w);
+    right: 0;
+    top: 0;
+    bottom: 0;
+    background-image: repeating-linear-gradient(0deg, transparent, transparent 31px, var(--line) 31px, var(--line) 32px);
+    pointer-events: none;
+    z-index: 0;
+  }
+
+  .main::after {
+    content: '';
+    position: fixed;
+    left: calc(var(--sidebar-w) + 64px);
+    top: 0; bottom: 0;
+    width: 1px;
+    background: rgba(192,57,43,0.12);
+    z-index: 0;
+  }
+
+  .content {
+    position: relative;
+    z-index: 1;
+    max-width: 760px;
+    margin: 0 auto;
+    padding: 52px 48px;
+  }
+
+  /* ——— NEW ENTRY ——— */
+  .new-entry-section {
+    margin-bottom: 52px;
+    animation: fadeUp 0.4s ease both;
+  }
+
+  @keyframes fadeUp {
+    from { opacity: 0; transform: translateY(12px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+
+  .section-heading {
+    font-family: 'Playfair Display', serif;
+    font-size: 13px;
+    letter-spacing: 3px;
+    text-transform: uppercase;
+    color: var(--sepia);
+    margin-bottom: 16px;
+  }
+
+  .today-date {
+    font-family: 'Caveat', cursive;
+    font-size: 22px;
+    color: var(--sepia);
+    margin-bottom: 12px;
+    opacity: 0.8;
+  }
+
+  .entry-form {
+    background: rgba(255,255,255,0.5);
+    border: 1px solid var(--aged);
+    padding: 24px;
+    box-shadow: 2px 2px 0 var(--aged);
+  }
+
+  .mood-row {
+    display: flex;
+    gap: 8px;
+    margin-bottom: 16px;
+    flex-wrap: wrap;
+  }
+
+  .mood-btn {
+    padding: 5px 12px;
+    border: 1px solid var(--aged);
+    background: transparent;
+    font-size: 12px;
+    color: var(--sepia);
+    cursor: pointer;
+    transition: all 0.15s;
+    font-family: 'Lato', sans-serif;
+    display: flex;
+    align-items: center;
+    gap: 5px;
+  }
+
+  .mood-btn:hover, .mood-btn.active {
+    background: var(--accent);
+    color: var(--paper);
+    border-color: var(--accent);
+  }
+
+  #mood-input { display: none; }
+
+  textarea {
+    width: 100%;
+    min-height: 140px;
+    background: transparent;
+    border: none;
+    border-bottom: 1px dashed var(--aged);
+    resize: vertical;
+    font-family: 'Caveat', cursive;
+    font-size: 18px;
+    line-height: 1.8;
+    color: var(--ink);
+    outline: none;
+    padding: 8px 0;
+    transition: border-color 0.2s;
+  }
+
+  textarea:focus { border-bottom-color: var(--sepia); }
+  textarea::placeholder { color: rgba(139,105,20,0.4); }
+
+  .form-footer {
+    display: flex;
+    justify-content: flex-end;
+    margin-top: 16px;
+  }
+
+  .save-btn {
+    padding: 10px 24px;
+    background: var(--accent);
+    color: var(--paper);
+    border: none;
+    font-family: 'Lato', sans-serif;
+    font-size: 11px;
+    letter-spacing: 2px;
+    text-transform: uppercase;
+    cursor: pointer;
+    transition: background 0.2s, transform 0.1s;
+  }
+
+  .save-btn:hover { background: var(--ink); }
+  .save-btn:active { transform: scale(0.98); }
+
+  /* ——— ENTRIES ——— */
+  .entries-section { animation: fadeUp 0.5s 0.1s ease both; }
+
+  .date-group { margin-bottom: 40px; }
+
+  .date-label {
+    font-family: 'Playfair Display', serif;
+    font-style: italic;
+    font-size: 20px;
+    color: var(--sepia);
+    padding-bottom: 8px;
+    border-bottom: 1px solid var(--line);
+    margin-bottom: 16px;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+  }
+
+  .date-label::after {
+    content: '';
+    flex: 1;
+    height: 1px;
+    background: var(--line);
+  }
+
+  .entry-card {
+    background: rgba(255,255,255,0.45);
+    border: 1px solid var(--aged);
+    padding: 20px 24px;
+    margin-bottom: 12px;
+    position: relative;
+    transition: box-shadow 0.2s;
+  }
+
+  .entry-card:hover { box-shadow: 3px 3px 0 var(--aged); }
+
+  .entry-meta {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    margin-bottom: 12px;
+  }
+
+  .entry-time {
+    font-size: 11px;
+    letter-spacing: 1px;
+    color: var(--sepia);
+    opacity: 0.6;
+  }
+
+  .entry-mood {
+    font-size: 12px;
+    padding: 2px 8px;
+    border-radius: 0;
+    font-weight: 400;
+  }
+
+  .entry-content {
+    font-family: 'Caveat', cursive;
+    font-size: 17px;
+    line-height: 1.75;
+    color: var(--ink);
+    white-space: pre-wrap;
+    word-break: break-word;
+  }
+
+  .entry-actions {
+    display: flex;
+    gap: 12px;
+    margin-top: 14px;
+    padding-top: 12px;
+    border-top: 1px dashed var(--line);
+    opacity: 0;
+    transition: opacity 0.2s;
+  }
+
+  .entry-card:hover .entry-actions { opacity: 1; }
+
+  .action-btn {
+    font-size: 10px;
+    letter-spacing: 2px;
+    text-transform: uppercase;
+    color: var(--sepia);
+    text-decoration: none;
+    cursor: pointer;
+    background: none;
+    border: none;
+    padding: 0;
+    font-family: 'Lato', sans-serif;
+    transition: color 0.15s;
+  }
+
+  .action-btn:hover { color: var(--ink); }
+  .action-btn.delete:hover { color: var(--rust); }
+
+  .empty-state {
+    text-align: center;
+    padding: 60px 20px;
+    font-family: 'Playfair Display', serif;
+    font-style: italic;
+    font-size: 20px;
+    color: var(--sepia);
+    opacity: 0.5;
+  }
+
+  /* MOOD COLORS */
+  .mood-happy { color: #c67c00; background: rgba(198,124,0,0.1); border: 1px solid rgba(198,124,0,0.2); padding: 2px 8px; }
+  .mood-sad { color: #3a6fa8; background: rgba(58,111,168,0.1); border: 1px solid rgba(58,111,168,0.2); padding: 2px 8px; }
+  .mood-grateful { color: #5a8a5a; background: rgba(90,138,90,0.1); border: 1px solid rgba(90,138,90,0.2); padding: 2px 8px; }
+  .mood-anxious { color: #9b59b6; background: rgba(155,89,182,0.1); border: 1px solid rgba(155,89,182,0.2); padding: 2px 8px; }
+  .mood-angry { color: var(--rust); background: rgba(192,57,43,0.08); border: 1px solid rgba(192,57,43,0.2); padding: 2px 8px; }
+  .mood-neutral { color: var(--sepia); background: rgba(139,105,20,0.08); border: 1px solid rgba(139,105,20,0.2); padding: 2px 8px; }
+
+  .dot-happy { background: #c67c00; }
+  .dot-sad { background: #3a6fa8; }
+  .dot-grateful { background: #5a8a5a; }
+  .dot-anxious { background: #9b59b6; }
+  .dot-angry { background: var(--rust); }
+  .dot-neutral { background: var(--sepia); }
+</style>
+</head>
+<body>
+
+<!-- SIDEBAR -->
+<aside class="sidebar">
+  <div class="sidebar-logo">Dear Diary</div>
+  <div class="sidebar-user">{{ user.username }}'s journal</div>
+
+  <div class="sidebar-section">Overview</div>
+  <div class="sidebar-stat">
+    <span class="stat-num">{{ entries | length }}</span>
+    <span class="stat-label">total entries</span>
+  </div>
+
+  <div class="sidebar-divider"></div>
+  <div class="sidebar-section">Mood key</div>
+  <div class="mood-legend">
+    {% for mood, emoji in [('happy','😊'),('sad','😢'),('grateful','🙏'),('anxious','😰'),('angry','😤'),('neutral','😐')] %}
+    <div class="mood-item">
+      <div class="mood-dot dot-{{ mood }}"></div>
+      <span>{{ emoji }} {{ mood|capitalize }}</span>
+    </div>
+    {% endfor %}
+  </div>
+
+  <div class="sidebar-bottom">
+    <div class="sidebar-divider"></div>
+    <a href="/logout" class="logout-btn">Sign out</a>
+  </div>
+</aside>
+
+<!-- MAIN -->
+<main class="main">
+  <div class="content">
+
+    <!-- NEW ENTRY -->
+    <section class="new-entry-section">
+      <div class="section-heading">New Entry</div>
+      <div class="today-date" id="today-label"></div>
+
+      <div class="entry-form">
+        <form method="post" action="/entry/new">
+          <input type="hidden" name="mood" id="mood-input" value="neutral">
+
+          <div class="mood-row">
+            {% for mood, emoji in [('happy','😊'),('grateful','🙏'),('neutral','😐'),('sad','😢'),('anxious','😰'),('angry','😤')] %}
+            <button type="button" class="mood-btn {% if mood == 'neutral' %}active{% endif %}"
+              onclick="setMood('{{ mood }}', this)">{{ emoji }} {{ mood|capitalize }}</button>
+            {% endfor %}
+          </div>
+
+          <textarea name="content" placeholder="What's on your mind today…" required></textarea>
+
+          <div class="form-footer">
+            <button type="submit" class="save-btn">Save entry →</button>
+          </div>
+        </form>
+      </div>
+    </section>
+
+    <!-- PAST ENTRIES -->
+    <section class="entries-section">
+      <div class="section-heading">Past Entries</div>
+
+      {% if not entries %}
+      <div class="empty-state">Your story begins with the first entry…</div>
+      {% else %}
+
+      {% set ns = namespace(current_date='') %}
+      {% for entry in entries %}
+        {% set entry_date = entry.created_at[:10] %}
+        {% if entry_date != ns.current_date %}
+          {% if ns.current_date != '' %}</div>{% endif %}
+          {% set ns.current_date = entry_date %}
+          <div class="date-group">
+          <div class="date-label">
+            {{ entry.created_at[:10] }}
+          </div>
+        {% endif %}
+
+        <div class="entry-card">
+          <div class="entry-meta">
+            <span class="entry-time">{{ entry.created_at[11:16] }}</span>
+            <span class="entry-mood mood-{{ entry.mood }}">{{ entry.mood }}</span>
+          </div>
+          <div class="entry-content">{{ entry.content }}</div>
+          <div class="entry-actions">
+            <a href="/entry/edit/{{ entry.id }}" class="action-btn">Edit</a>
+            <form method="post" action="/entry/delete/{{ entry.id }}" style="display:inline" onsubmit="return confirm('Delete this entry?')">
+              <button type="submit" class="action-btn delete">Delete</button>
+            </form>
+          </div>
+        </div>
+
+      {% endfor %}
+      {% if ns.current_date != '' %}</div>{% endif %}
+      {% endif %}
+
+    </section>
+  </div>
+</main>
+
+<script>
+  // Set today's date label
+  const now = new Date();
+  const opts = { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' };
+  document.getElementById('today-label').textContent = now.toLocaleDateString('en-US', opts);
+
+  function setMood(mood, btn) {
+    document.getElementById('mood-input').value = mood;
+    document.querySelectorAll('.mood-btn').forEach(b => b.classList.remove('active'));
+    btn.classList.add('active');
+  }
+</script>
+</body>
+</html>

@@ -1,0 +1,113 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Dear Diary — Edit Entry</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,400;0,600;1,400&family=Lato:wght@300;400&family=Caveat:wght@400;600&display=swap" rel="stylesheet">
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+  :root {
+    --ink: #1a1208; --paper: #fdf8f0; --aged: #e8dfc8;
+    --sepia: #8b6914; --rust: #c0392b; --accent: #5c3d1e;
+    --line: rgba(139, 105, 20, 0.18);
+  }
+  body {
+    background: var(--paper); min-height: 100vh;
+    display: flex; align-items: center; justify-content: center;
+    font-family: 'Lato', sans-serif; font-weight: 300;
+    position: relative;
+  }
+  body::before {
+    content: ''; position: fixed; inset: 0;
+    background-image: repeating-linear-gradient(0deg, transparent, transparent 31px, var(--line) 31px, var(--line) 32px);
+    pointer-events: none; z-index: 0;
+  }
+  body::after {
+    content: ''; position: fixed; left: 72px; top: 0; bottom: 0;
+    width: 1px; background: rgba(192, 57, 43, 0.12); z-index: 0;
+  }
+  .card {
+    background: var(--paper); border: 1px solid var(--aged);
+    box-shadow: 4px 4px 0 var(--aged), 8px 8px 0 rgba(139,105,20,0.08);
+    padding: 52px 48px 44px; width: 600px; position: relative; z-index: 1;
+    animation: pageIn 0.4s ease both;
+  }
+  @keyframes pageIn {
+    from { opacity: 0; transform: translateY(12px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+  .heading {
+    font-family: 'Playfair Display', serif; font-style: italic;
+    font-size: 28px; color: var(--ink); margin-bottom: 6px;
+  }
+  .entry-original-date {
+    font-size: 11px; letter-spacing: 2px; text-transform: uppercase;
+    color: var(--sepia); opacity: 0.6; margin-bottom: 32px;
+  }
+  .mood-row { display: flex; gap: 8px; margin-bottom: 20px; flex-wrap: wrap; }
+  .mood-btn {
+    padding: 5px 12px; border: 1px solid var(--aged);
+    background: transparent; font-size: 12px; color: var(--sepia);
+    cursor: pointer; transition: all 0.15s; font-family: 'Lato', sans-serif;
+    display: flex; align-items: center; gap: 5px;
+  }
+  .mood-btn:hover, .mood-btn.active { background: var(--accent); color: var(--paper); border-color: var(--accent); }
+  #mood-input { display: none; }
+  textarea {
+    width: 100%; min-height: 200px; background: transparent;
+    border: none; border-bottom: 1px dashed var(--aged); resize: vertical;
+    font-family: 'Caveat', cursive; font-size: 18px; line-height: 1.8;
+    color: var(--ink); outline: none; padding: 8px 0; transition: border-color 0.2s;
+  }
+  textarea:focus { border-bottom-color: var(--sepia); }
+  .btn-row { display: flex; justify-content: space-between; align-items: center; margin-top: 28px; }
+  .save-btn {
+    padding: 12px 28px; background: var(--accent); color: var(--paper);
+    border: none; font-family: 'Lato', sans-serif; font-size: 11px;
+    letter-spacing: 2px; text-transform: uppercase; cursor: pointer;
+    transition: background 0.2s;
+  }
+  .save-btn:hover { background: var(--ink); }
+  .cancel-link {
+    font-size: 11px; letter-spacing: 2px; text-transform: uppercase;
+    color: var(--sepia); text-decoration: none; opacity: 0.7;
+  }
+  .cancel-link:hover { opacity: 1; }
+  .corner-fold { position: absolute; top: 0; right: 0; width: 0; height: 0; border-style: solid; border-width: 0 28px 28px 0; border-color: transparent var(--aged) transparent transparent; }
+</style>
+</head>
+<body>
+<div class="card">
+  <div class="corner-fold"></div>
+  <div class="heading">Edit Entry</div>
+  <div class="entry-original-date">Written on {{ entry.created_at[:10] }} at {{ entry.created_at[11:16] }}</div>
+
+  <form method="post" action="/entry/edit/{{ entry.id }}">
+    <input type="hidden" name="mood" id="mood-input" value="{{ entry.mood }}">
+    <div class="mood-row">
+      {% for mood, emoji in [('happy','😊'),('grateful','🙏'),('neutral','😐'),('sad','😢'),('anxious','😰'),('angry','😤')] %}
+      <button type="button" class="mood-btn {% if entry.mood == mood %}active{% endif %}"
+        onclick="setMood('{{ mood }}', this)">{{ emoji }} {{ mood|capitalize }}</button>
+      {% endfor %}
+    </div>
+
+    <textarea name="content" required>{{ entry.content }}</textarea>
+
+    <div class="btn-row">
+      <a href="/diary" class="cancel-link">← Cancel</a>
+      <button type="submit" class="save-btn">Save changes →</button>
+    </div>
+  </form>
+</div>
+
+<script>
+  function setMood(mood, btn) {
+    document.getElementById('mood-input').value = mood;
+    document.querySelectorAll('.mood-btn').forEach(b => b.classList.remove('active'));
+    btn.classList.add('active');
+  }
+</script>
+</body>
+</html>
